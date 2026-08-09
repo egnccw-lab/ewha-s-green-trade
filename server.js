@@ -113,6 +113,7 @@ app.post('/api/products', async (req, res) => {
   try {
     const body = Array.isArray(req.body) ? req.body[req.body.length - 1] : (req.body || {});
 
+    // 1. 유저 확인 및 생성
     let user = await prisma.user.findFirst();
     if (!user) {
       user = await prisma.user.create({
@@ -123,28 +124,44 @@ app.post('/api/products', async (req, res) => {
       });
     }
 
+    // 2. 값 타입 강제 변환 및 안전값 처리
+    const titleVal = String(body.title || body.name || body.content || '제목 없음');
+    const categoryVal = String(body.category || body.cat || 'life');
+    const typeVal = String(body.type || 'share');
+    const priceVal = Math.max(0, parseInt(body.price, 10) || 0);
+    const contentVal = String(body.note || body.content || body.description || '');
+    const conditionVal = String(body.cond || body.condition || '새 상품');
+    
+    // 이미지 주소/데이터 처리
+    let imageVal = body.photoData || body.imageUrl || null;
+    if (typeof imageVal !== 'string') imageVal = null;
+
+    // 3. DB 저장 시도
     const newProduct = await prisma.product.create({
       data: {
-        title: String(body.title || body.name || body.content || '제목 없음'),
-        category: String(body.category || body.cat || 'life'),
-        type: String(body.type || 'share'),
-        price: Number(body.price) || 0,
-        content: String(body.note || body.content || body.description || ''),
-        imageUrl: body.photoData || body.imageUrl || null,
-        condition: String(body.cond || body.condition || '새 상품'),
-        seller: {
-          connect: { id: user.id }
-        }
+        title: titleVal,
+        category: categoryVal,
+        type: typeVal,
+        price: priceVal,
+        content: contentVal,
+        imageUrl: imageVal,
+        condition: conditionVal,
+        userId: user.id // 🌟 connect 연관관계 대신 userId 직접 전달 (에러 방지)
       }
     });
 
-    console.log('🎉 DB 저장 성공!', newProduct.id);
-    res.status(201).json(newProduct);
+    console.log('2. DB 저장 성공:', newProduct);
+    res.json(newProduct);
+
   } catch (error) {
     console.error('❌ 백엔드 DB 저장 실패 원인:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ 
+      error: 'DB 저장 실패', 
+      details: error.message 
+    });
   }
 });
+
 
 // 물품 삭제 API
 app.delete('/api/products/:id', async (req, res) => {

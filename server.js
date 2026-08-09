@@ -106,6 +106,7 @@ app.get('/api/products', async (req, res) => {
 });
 
 // 물품 등록 API
+// 물품 등록 API
 app.post('/api/products', async (req, res) => {
   console.log('------------------------------------');
   console.log('1. 프론트엔드에서 들어온 데이터:', req.body);
@@ -113,7 +114,7 @@ app.post('/api/products', async (req, res) => {
   try {
     const body = Array.isArray(req.body) ? req.body[req.body.length - 1] : (req.body || {});
 
-    // 1. 유저 확인 및 생성
+    // 1. 테스트/기본 유저 확인 및 생성
     let user = await prisma.user.findFirst();
     if (!user) {
       user = await prisma.user.create({
@@ -124,30 +125,21 @@ app.post('/api/products', async (req, res) => {
       });
     }
 
-    // 2. 값 타입 강제 변환 및 안전값 처리
-    const titleVal = String(body.title || body.name || body.content || '제목 없음');
-    const categoryVal = String(body.category || body.cat || 'life');
-    const typeVal = String(body.type || 'share');
-    const priceVal = Math.max(0, parseInt(body.price, 10) || 0);
-    const contentVal = String(body.note || body.content || body.description || '');
-    const conditionVal = String(body.cond || body.condition || '새 상품');
-    
-    // 이미지 주소/데이터 처리
-    let imageVal = body.photoData || body.imageUrl || null;
-    if (typeof imageVal !== 'string') imageVal = null;
+    // 2. DB에 들어갈 데이터 정리 (sellerId 포함)
+    const productData = {
+      title: String(body.title || body.name || body.content || '제목 없음'),
+      category: String(body.category || body.cat || 'life'),
+      type: String(body.type || 'share'),
+      price: Math.max(0, parseInt(body.price, 10) || 0),
+      content: String(body.note || body.content || body.description || ''),
+      imageUrl: typeof (body.photoData || body.imageUrl) === 'string' ? (body.photoData || body.imageUrl) : null,
+      condition: String(body.cond || body.condition || '새 상품'),
+      sellerId: user.id, // 🌟 seller 대신 sellerId를 직접 지정하는 것이 가장 깔끔하고 에러가 적습니다!
+    };
 
     // 3. DB 저장 시도
     const newProduct = await prisma.product.create({
-      data: {
-        title: titleVal,
-        category: categoryVal,
-        type: typeVal,
-        price: priceVal,
-        content: contentVal,
-        imageUrl: imageVal,
-        condition: conditionVal,
-        userId: user.id // 🌟 connect 연관관계 대신 userId 직접 전달 (에러 방지)
-      }
+      data: productData
     });
 
     console.log('2. DB 저장 성공:', newProduct);
@@ -161,7 +153,6 @@ app.post('/api/products', async (req, res) => {
     });
   }
 });
-
 
 // 물품 삭제 API
 app.delete('/api/products/:id', async (req, res) => {

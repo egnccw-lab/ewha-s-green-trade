@@ -1,0 +1,55 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  studentType  String
+  stamps       Int           @default(0)
+  fcmToken     String?
+  products     Product[]
+  sentMessages ChatMessage[]
+  createdAt    DateTime      @default(now())
+}
+
+model Product {
+  id          Int        @id @default(autoincrement())
+  title       String
+  category    String
+  type        String
+  price       Int
+  condition   String
+  sellerId    String
+  seller      User       @relation(fields: [sellerId], references: [id])
+  imageUrl    String?    // 🌟 SQLite는 String 타입이어도 무제한 텍스트 저장이 가능하여 그대로 사용합니다.
+  content     String
+  dropoffTime String?
+  org         String?
+  likes       Int        @default(0)
+  createdAt   DateTime   @default(now())
+  chats       ChatRoom[]
+}
+
+model ChatRoom {
+  id        String        @id @default(uuid())
+  productId Int
+  product   Product       @relation(fields: [productId], references: [id])
+  messages  ChatMessage[]
+  createdAt DateTime      @default(now())
+}
+
+model ChatMessage {
+  id        Int      @id @default(autoincrement())
+  roomId    String
+  room      ChatRoom @relation(fields: [roomId], references: [id])
+  senderId  String
+  sender    User     @relation(fields: [senderId], references: [id])
+  text      String
+  createdAt DateTime @default(now())
+}

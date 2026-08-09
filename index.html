@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EWHA'S GREEN TRADE</title>
+<script src="https://cdn.socket.io/4.6.0/socket.io.min.js"></script>
+<script>  
+const socket = io('http://localhost:5000');
+
+
+
+  // 채팅방 입장 (방 ID 지정)
+  const currentRoomId = "room-1";
+  socket.emit('join_room', currentRoomId);
+
+  // 메시지 보낼 때 실행하는 함수
+  function sendMessage(messageText) {
+    socket.emit('send_message', {
+      roomId: currentRoomId,
+      senderId: 'my-user-id', // 보내는 사람 ID
+      text: messageText
+    });
+  }
+
+  // 상대방이 보낸 메시지 실시간으로 수신받기
+  socket.on('receive_message', (data) => {
+    console.log('새 메시지 도착:', data.text);
+  
+    // 예시: 화면 채팅창(#chat-box)에 메시지 추가
+    const chatBox = document.getElementById('chat-box');
+    if (chatBox) {
+      chatBox.innerHTML += `<div><b>${data.senderId}:</b> ${data.text}</div>`;
+    }
+  });
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green-deep: #1F5D3E;
+    --green: #2E7150;
+    --green-soft: #A9C2AC;
+    --green-mist: #E7EFE7;
+    --wood: #B9905F;
+    --wood-deep: #8B6B43;
+    --wood-pale: #EDE1CC;
+    --paper: #FAF8F3;
+    --white: #FFFFFF;
+    --ink: #2B2A26;
+    --ink-soft: #6E6A5F;
+    --line: #E2DDCC;
+    --shadow: rgba(31,93,62,0.10);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  h1, h2, h3, .serif { font-family: 'Noto Serif KR', serif; }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px 90px; }
+
+  /* ---------- HEADER ---------- */
+  header.site {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--line);
+    background: var(--white);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand svg { width: 34px; height: 34px; }
+  .brand-text { line-height: 1.15; }
+  .brand-text .name { font-family: 'Noto Serif KR', serif; font-weight: 700; font-size: 17px; color: var(--green-deep); letter-spacing: -0.01em; }
+  .brand-text .sub { font-size: 10.5px; letter-spacing: 0.14em; color: var(--wood-deep); text-transform: uppercase; }
+
+  .head-actions { display: flex; align-items: center; gap: 14px; }
+  .lang-toggle {
+    display: flex; border: 1px solid var(--line); border-radius: 20px; overflow: hidden;
+  }
+  .lang-toggle button {
+    border: none; background: var(--white); padding: 6px 13px; font-size: 12px; font-weight: 600;
+    color: var(--ink-soft); cursor: pointer; font-family: 'Noto Sans KR', sans-serif;
+  }
+  .lang-toggle button.active { background: var(--green-deep); color: var(--white); }
+
+  .user-chip {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: 30px;
+    background: var(--green-mist);
+    cursor: default;
+    position: relative;
+  }
+  .user-chip.show { display: flex; }
+  .chip-text { font-size: 11.5px; line-height: 1.3; }
+  .chip-text .badge { font-weight: 700; color: var(--green-deep); }
+  .chip-text .prog { color: var(--ink-soft); }
+
+  .stamp-row { display: flex; gap: 3px; }
+  .stamp { width: 16px; height: 16px; color: var(--green-soft); }
+  .stamp.filled { color: var(--green-deep); }
+  .stamp svg { width: 100%; height: 100%; }
+
+  .info-btn {
+    width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--wood-deep);
+    background: var(--white); color: var(--wood-deep); font-size: 12px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0;
+    flex-shrink: 0;
+  }
+
+  .points-popover {
+    display: none;
+    position: absolute; top: calc(100% + 10px); right: 0;
+    background: var(--white); border: 1px solid var(--line); border-top: 3px solid var(--wood);
+    border-radius: 6px; padding: 16px 18px; width: 260px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.15); z-index: 60;
+  }
+  .points-popover.show { display: block; }
+  .points-popover .pp-title { font-weight: 700; font-size: 13.5px; color: var(--green-deep); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+  .points-popover .pp-title svg { width: 16px; height: 16px; color: var(--green-deep); }
+  .points-popover p { font-size: 12.5px; color: var(--ink-soft); line-height: 1.6; margin: 0 0 9px; }
+  .points-popover p:last-child { margin-bottom: 0; }
+  .points-popover .pp-count {
+    font-weight: 700; color: var(--green-deep); background: var(--green-mist);
+    padding: 5px 9px; border-radius: 4px; display: inline-block; font-size: 12.5px;
+  }
+
+  /* ---------- SEARCH ---------- */
+  .search-row { margin: 4px 0 22px; }
+  .search-box { position: relative; }
+  .search-box svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--ink-soft); }
+  .search-box input {
+    width: 100%; padding: 12px 14px 12px 40px; border: 1px solid var(--line); border-radius: 24px;
+    font-size: 14px; font-family: 'Noto Sans KR', sans-serif; background: var(--white); color: var(--ink);
+  }
+  .search-box input:focus { outline: 2.5px solid var(--green); outline-offset: 1px; }
+
+  /* ---------- LAYOUT WITH SIDEBAR ---------- */
+  .layout-grid { display: grid; grid-template-columns: 1fr 300px; gap: 30px; align-items: start; }
+  @media (max-width: 880px) { .layout-grid { grid-template-columns: 1fr; } }
+
+  .side-panel {
+    background: var(--white); border: 1px solid var(--line); border-top: 4px solid var(--green-deep);
+    border-radius: 6px; padding: 22px 20px; position: sticky; top: 20px;
+  }
+  .side-panel h3 { font-size: 16px; margin: 0 0 14px; color: var(--green-deep); }
+  .side-panel details { border-top: 1px solid var(--line); padding: 12px 0; }
+  .side-panel details:first-of-type { border-top: none; padding-top: 0; }
+  .side-panel summary {
+    font-weight: 700; font-size: 13.5px; cursor: pointer; color: var(--ink);
+    list-style: none; display: flex; justify-content: space-between; align-items: center;
+  }
+  .side-panel summary::-webkit-details-marker { display: none; }
+  .side-panel summary::after { content: "+"; font-size: 16px; color: var(--wood-deep); font-weight: 400; }
+  .side-panel details[open] summary::after { content: "–"; }
+  .side-panel .side-body { font-size: 12.5px; color: var(--ink-soft); line-height: 1.7; margin-top: 10px; }
+  .side-panel .side-body ol, .side-panel .side-body ul { margin: 0; padding-left: 18px; }
+  .side-panel .side-body li { margin-bottom: 5px; }
+  .side-credit {
+    margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line);
+    font-size: 11px; color: var(--ink-soft); line-height: 1.6;
+  }
+
+  /* ---------- DONATION STAT ---------- */
+  .donation-stat-box {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--green-mist); border-radius: 6px; padding: 14px 16px; margin-bottom: 18px;
+  }
+  .donation-stat-number { font-family: 'Noto Serif KR', serif; font-size: 24px; font-weight: 700; color: var(--green-deep); }
+  .donation-stat-label { font-size: 11.5px; color: var(--ink-soft); line-height: 1.4; }
+
+  /* ---------- DONATE REGISTER FLOW ---------- */
+  .donate-dropoff-box { border: 1px solid var(--line); border-radius: 4px; padding: 14px; margin-bottom: 16px; background: var(--paper); }
+  .donate-dropoff-btn {
+    width: 100%; padding: 11px; border: 1px dashed var(--wood-deep); border-radius: 4px;
+    background: var(--wood-pale); color: var(--wood-deep); font-weight: 700; font-size: 13px; cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .donate-dropoff-fields { margin-top: 12px; display: none; }
+  .donate-dropoff-fields.show { display: block; }
+  .donate-info-box {
+    background: var(--wood-pale); border-left: 3px solid var(--wood); border-radius: 4px;
+    padding: 12px 15px; font-size: 13px; color: var(--ink); line-height: 1.7; margin-bottom: 18px;
+  }
+
+  /* ---------- GATE (login) ---------- */
+  .gate {
+    min-height: calc(100vh - 78px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 40px 24px;
+  }
+  .gate-card {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--green-deep);
+    border-radius: 6px;
+    max-width: 460px; width: 100%;
+    padding: 40px 36px 36px;
+    box-shadow: 0 18px 40px var(--shadow);
+  }
+  .gate-mark { display: flex; justify-content: center; margin-bottom: 18px; }
+  .gate-mark svg { width: 52px; height: 52px; }
+  .gate-card h1 { font-size: 22px; text-align: center; margin: 0 0 6px; color: var(--green-deep); }
+  .gate-card .desc { text-align: center; font-size: 13px; color: var(--ink-soft); line-height: 1.6; margin: 0 0 28px; }
+
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+  .field input {
+    width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 4px;
+    font-size: 14px; font-family: 'Noto Sans KR', sans-serif; background: var(--paper); color: var(--ink);
+  }
+  .field input:focus { outline: 2.5px solid var(--green); outline-offset: 1px; }
+  .field-row { display: flex; gap: 10px; }
+  .field-row .field { flex: 1; }
+  .field-hint { font-size: 11px; color: var(--ink-soft); margin-top: 5px; }
+  .threshold-note {
+    font-size: 11px; color: var(--wood-deep); background: var(--wood-pale); border-radius: 4px;
+    padding: 8px 10px; margin: 4px 0 20px; line-height: 1.5;
+  }
+
+  .gate-error { font-size: 12.5px; color: #B4442E; margin: -6px 0 14px; display: none; }
+  .gate-error.show { display: block; }
+
+  .btn-primary-full {
+    width: 100%; padding: 13px; border: none; border-radius: 4px;
+    background: var(--green-deep); color: var(--white); font-weight: 700; font-size: 14.5px;
+    cursor: pointer; font-family: 'Noto Sans KR', sans-serif;
+  }
+  .btn-primary-full:hover { background: var(--green); }
+
+  .gate-foot {
+    text-align: center; font-size: 11px; color: var(--ink-soft); margin-top: 18px; line-height: 1.6;
+  }
+
+  /* ---------- MAIN APP ---------- */
+  #app { display: none; }
+  #app.show { display: block; }
+
+  .hero {
+    padding: 44px 0 30px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 28px;
+  }
+  .hero .eyebrow { font-size: 12px; letter-spacing: 0.08em; color: var(--wood-deep); font-weight: 600; margin-bottom: 8px; }
+  .hero h2 { font-size: 30px; margin: 0 0 10px; color: var(--ink); }
+  .hero p { font-size: 14px; color: var(--ink-soft); line-height: 1.7; max-width: 560px; margin: 0; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+  .tab {
+    font-size: 13.5px; font-weight: 600; padding: 9px 18px; border-radius: 20px;
+    border: 1px solid var(--line); background: var(--white); color: var(--ink-soft); cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .tab.active { background: var(--green-deep); border-color: var(--green-deep); color: var(--white); }
+
+  .tabs-sub { margin-top: -10px; margin-bottom: 22px; }
+  .tab-sub { font-size: 12px; padding: 6px 14px; background: transparent; color: var(--ink-soft); border-color: transparent; }
+  .tab-sub.active { background: var(--wood-pale); border-color: var(--wood-pale); color: var(--wood-deep); }
+
+  .count-row { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; color: var(--ink-soft); margin-bottom: 16px; }
+  .count-row b { color: var(--ink); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+
+  .card {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--wood);
+    border-radius: 4px;
+    padding: 16px 16px 18px;
+    cursor: pointer;
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
+  .card[data-cat="life"] { border-top-color: var(--green-deep); }
+  .card[data-cat="etc"] { border-top-color: var(--ink-soft); }
+  .card[data-cat="tech"] { border-top-color: #5B6F5E; }
+  .card:hover { box-shadow: 0 10px 24px var(--shadow); transform: translateY(-3px); }
+
+  .icon-box { width: 100%; aspect-ratio: 1.25/1; border-radius: 3px; background: var(--green-mist); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+  .icon-box svg { width: 52%; height: 52%; }
+
+  .cat-chip { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 20px; margin-bottom: 8px; }
+  .cat-beauty { background: var(--wood-pale); color: var(--wood-deep); }
+  .cat-tech { background: #E4E9E4; color: #4C5C4E; }
+  .cat-life { background: var(--green-mist); color: var(--green-deep); }
+  .cat-etc { background: #EAE7E0; color: var(--ink-soft); }
+  .type-chip-sell { background: var(--white); color: var(--ink-soft); border: 1px solid var(--line); }
+  .type-chip-share { background: var(--wood-pale); color: var(--wood-deep); }
+  .type-chip-donate { background: var(--wood-deep); color: var(--white); }
+
+  .card h3 { font-size: 15px; margin: 0 0 6px; line-height: 1.35; font-weight: 600; font-family: 'Noto Sans KR', sans-serif; }
+  .price { font-family: 'Noto Serif KR', serif; font-weight: 700; font-size: 17px; color: var(--green-deep); }
+  .meta-line { font-size: 11.5px; color: var(--ink-soft); margin-top: 4px; }
+
+  /* ---------- DETAIL ---------- */
+  .detail { display: none; }
+  .detail.show { display: block; }
+  .grid-view.hidden { display: none; }
+
+  .back-btn {
+    background: none; border: none; font-weight: 600; font-size: 13px; color: var(--ink-soft);
+    cursor: pointer; margin-bottom: 18px; padding: 0; font-family: 'Noto Sans KR', sans-serif;
+  }
+  .back-btn:hover { color: var(--green-deep); }
+
+  .detail-layout { display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px; }
+  @media (max-width: 720px) { .detail-layout { grid-template-columns: 1fr; } }
+
+  .detail-photo {
+    border: 1px solid var(--line); border-top: 4px solid var(--wood); border-radius: 4px;
+    background: var(--green-mist); display: flex; align-items: center; justify-content: center; min-height: 260px;
+  }
+  .detail-photo svg { width: 46%; height: 46%; }
+
+  .detail-info h2 { font-size: 25px; margin: 10px 0 8px; color: var(--ink); }
+  .detail-price { font-family: 'Noto Serif KR', serif; font-weight: 700; font-size: 24px; color: var(--green-deep); margin-bottom: 16px; }
+  .detail-facts { list-style: none; padding: 0; margin: 0 0 18px; font-size: 13px; }
+  .detail-facts li { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--line); color: var(--ink-soft); }
+  .detail-facts li b { color: var(--ink); font-weight: 600; }
+
+  .note {
+    font-size: 13.5px; color: var(--ink); background: var(--wood-pale); padding: 12px 15px;
+    border-radius: 4px; margin-bottom: 22px; line-height: 1.6; border-left: 3px solid var(--wood);
+  }
+
+  .action-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    font-weight: 700; font-size: 13.5px; padding: 12px 20px; border-radius: 4px;
+    border: 1px solid var(--green-deep); cursor: pointer; background: var(--white); color: var(--green-deep);
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .btn.primary { background: var(--green-deep); color: var(--white); }
+  .btn:hover { opacity: 0.85; }
+
+  .toast {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: #fff; font-size: 13px; font-weight: 600; padding: 12px 22px;
+    border-radius: 30px; opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  footer.site {
+    border-top: 1px solid var(--line); margin-top: 40px; padding-top: 24px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  }
+  .sdg-badge { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink-soft); }
+  .sdg-badge .dot { width: 20px; height: 20px; border-radius: 50%; background: var(--green-deep); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; }
+  footer.site .tag { font-size: 11.5px; color: var(--ink-soft); }
+
+  .demo-row {
+    display: flex; align-items: center; gap: 10px; margin: 26px 0 4px; padding: 12px 16px;
+    background: var(--wood-pale); border-radius: 4px; font-size: 12px; color: var(--wood-deep);
+  }
+  .demo-row button {
+    border: 1px solid var(--wood-deep); background: var(--white); color: var(--wood-deep); border-radius: 4px;
+    padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  /* ---------- REGISTER BUTTON ---------- */
+  .register-btn {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--green-deep); color: var(--white);
+    border: none; border-radius: 20px; padding: 9px 18px 9px 14px;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .register-btn:hover { background: var(--green); }
+  .register-btn svg { width: 16px; height: 16px; }
+
+  /* ---------- LIKE BUTTON ---------- */
+  .card-top-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .like-btn {
+    display: flex; align-items: center; gap: 4px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 20px;
+    padding: 4px 9px; font-size: 11.5px; font-weight: 600; color: var(--ink-soft);
+    cursor: pointer; flex-shrink: 0;
+  }
+  .like-btn svg { width: 13px; height: 13px; }
+  .like-btn.liked { background: #FBEAE9; border-color: #E27C6E; color: #B4442E; }
+  .like-btn.liked svg { fill: #E27C6E; }
+  .like-btn-detail {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--white); border: 1px solid var(--line); border-radius: 20px;
+    padding: 9px 16px; font-size: 13px; font-weight: 700; color: var(--ink-soft); cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .like-btn-detail svg { width: 16px; height: 16px; }
+  .like-btn-detail.liked { background: #FBEAE9; border-color: #E27C6E; color: #B4442E; }
+  .like-btn-detail.liked svg { fill: #E27C6E; }
+
+  .card-photo { width: 100%; aspect-ratio: 1.25/1; border-radius: 3px; object-fit: cover; margin-bottom: 12px; display: block; }
+  .detail-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 2px; }
+
+  /* ---------- REGISTER MODAL ---------- */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(43,42,38,0.45);
+    align-items: flex-start; justify-content: center; padding: 40px 20px; overflow-y: auto; z-index: 100;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-card {
+    background: var(--white); border-radius: 6px; border-top: 4px solid var(--green-deep);
+    max-width: 480px; width: 100%; padding: 30px 30px 26px; box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .modal-head h2 { font-size: 19px; margin: 0; color: var(--green-deep); }
+  .modal-close { border: none; background: none; font-size: 20px; color: var(--ink-soft); cursor: pointer; line-height: 1; padding: 4px; }
+
+  .photo-upload {
+    border: 1.5px dashed var(--line); border-radius: 4px; padding: 16px; text-align: center;
+    cursor: pointer; background: var(--paper); margin-bottom: 4px;
+  }
+  .photo-upload img { max-width: 100%; max-height: 160px; border-radius: 3px; display: block; margin: 0 auto; }
+  .photo-upload .placeholder { font-size: 12.5px; color: var(--ink-soft); }
+
+  .field textarea {
+    width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 4px;
+    font-size: 14px; font-family: 'Noto Sans KR', sans-serif; background: var(--paper); color: var(--ink);
+    resize: vertical; min-height: 80px;
+  }
+  .field select {
+    width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 4px;
+    font-size: 14px; font-family: 'Noto Sans KR', sans-serif; background: var(--paper); color: var(--ink);
+  }
+  .type-toggle-row { display: flex; gap: 8px; }
+  .type-toggle-btn {
+    display: block; flex: 1; text-align: center; padding: 10px 0; border: 1px solid var(--line);
+    border-radius: 20px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-soft);
+  }
+  input[type="radio"]:checked + .type-toggle-btn { background: var(--green-deep); border-color: var(--green-deep); color: var(--white); }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+
+  .modal-error { font-size: 12.5px; color: #B4442E; margin: -4px 0 12px; display: none; }
+  .modal-error.show { display: block; }
+
+  /* ---------- INBOX ---------- */
+  .inbox-btn {
+    position: relative; width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--white); color: var(--ink-soft);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .inbox-btn svg { width: 18px; height: 18px; }
+  .inbox-count {
+    position: absolute; top: -4px; right: -4px; background: var(--wood-deep); color: var(--white);
+    font-size: 10px; font-weight: 700; border-radius: 20px; padding: 1px 5px; min-width: 15px; text-align: center;
+  }
+  .inbox-list { max-height: 50vh; overflow-y: auto; margin-top: 4px; }
+  .inbox-item {
+    border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; margin-bottom: 10px; font-size: 12.5px;
+  }
+  .inbox-item .inbox-item-top { display: flex; justify-content: space-between; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+  .inbox-item .inbox-item-meta { color: var(--ink-soft); font-size: 11.5px; }
+  .inbox-empty { text-align: center; color: var(--ink-soft); font-size: 13px; padding: 30px 10px; }
+
+  /* ---------- CHAT ---------- */
+  .chat-thread-item {
+    display: flex; justify-content: space-between; align-items: center;
+    border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; margin-bottom: 10px;
+    cursor: pointer; font-size: 13px;
+  }
+  .chat-thread-item:hover { border-color: var(--green-deep); }
+  .chat-thread-item .cti-name { font-weight: 700; color: var(--ink); }
+  .chat-thread-item svg { width: 14px; height: 14px; color: var(--ink-soft); }
+
+  .chat-modal-card { max-width: 420px; display: flex; flex-direction: column; max-height: 82vh; }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 4px 2px; margin: 4px 0 14px; min-height: 160px; }
+  .chat-bubble-row { display: flex; margin-bottom: 10px; }
+  .chat-bubble-row.me { justify-content: flex-end; }
+  .chat-bubble {
+    max-width: 78%; background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+    padding: 8px 12px; font-size: 13px;
+  }
+  .chat-bubble-row.me .chat-bubble { background: var(--green-deep); color: var(--white); border-color: var(--green-deep); }
+  .chat-bubble-sender { font-size: 10.5px; font-weight: 700; opacity: 0.7; margin-bottom: 2px; }
+  .chat-bubble-text { line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .chat-input-row { display: flex; gap: 8px; }
+  .chat-input-row input {
+    flex: 1; padding: 11px 13px; border: 1px solid var(--line); border-radius: 20px;
+    font-size: 13.5px; font-family: 'Noto Sans KR', sans-serif; background: var(--paper); color: var(--ink);
+  }
+  .chat-input-row input:focus { outline: 2.5px solid var(--green); outline-offset: 1px; }
+  .chat-send-btn {
+    width: 42px; height: 42px; border-radius: 50%; border: none; background: var(--green-deep);
+    color: var(--white); cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .chat-send-btn svg { width: 18px; height: 18px; }
+  .chat-live-note { font-size: 11px; color: var(--ink-soft); text-align: center; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="brand">
+    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M24 6C15 10 9 18 9 26a15 15 0 0030 0c0-8-6-16-15-20z" fill="#2E7150"/>
+      <path d="M24 6c9 4 15 12 15 20a15 15 0 01-30 0" stroke="#1F5D3E" stroke-width="1.4" fill="none" opacity="0.5"/>
+      <circle cx="24" cy="27" r="6.5" fill="#FAF8F3"/>
+    </svg>
+    <div class="brand-text">
+      <div class="name" data-i18n="brandName">EWHA'S GREEN TRADE</div>
+      <div class="sub" data-i18n="brandSub">이화인 순환 장터</div>
+    </div>
+  </div>
+  <div class="head-actions">
+    <button class="inbox-btn" id="openInboxBtn" style="display:none;" aria-label="쪽지함">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 7l9 6 9-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2"/></svg>
+      <span class="inbox-count" id="inboxCount" style="display:none;">0</span>
+    </button>
+    <div class="user-chip" id="userChip">
+      <div class="chip-text">
+        <div class="badge" id="chipBadge">-</div>
+        <div class="prog" id="chipProg">-</div>
+      </div>
+      <div class="stamp-row" id="stampRow"></div>
+      <button class="info-btn" id="pointsInfoBtn" aria-label="포인트 안내">ⓘ</button>
+      <div class="points-popover" id="pointsPopover">
+        <div class="pp-title">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 21V9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 9c0-4-3.2-6.5-7.5-6.5C4.5 6.8 7.7 10 12 9z" fill="currentColor"/><path d="M12 9c0-4 3.2-6.5 7.5-6.5C19.5 6.8 16.3 10 12 9z" fill="currentColor"/></svg>
+          <span data-i18n="ppTitle">새싹 스탬프 안내</span>
+        </div>
+        <p data-i18n="ppBody1">거래가 완료될 때마다 새싹 스탬프가 하나씩 쌓여요.</p>
+        <p class="pp-count" data-i18n="ppBodyCount">국내 재학생 5개 · 교환학생 3개</p>
+        <p data-i18n="ppBody2">목표 개수를 모으면 앱 내에서 사용할 수 있는 포인트로 바뀌어요.</p>
+        <p data-i18n="ppBody3">스탬프를 모두 채운 분들 중 추첨으로 10명에게 카페 상품권을 드려요 (포인트로 이미 바꾸신 분도 누적 기록 기준으로 추첨 대상에 포함돼요).</p>
+      </div>
+    </div>
+    <div class="lang-toggle">
+      <button class="active" data-lang="ko">KOR</button>
+      <button data-lang="en">ENG</button>
+    </div>
+  </div>
+</header>
+
+<!-- GATE -->
+<div class="gate" id="gateView">
+  <div class="gate-card">
+    <div class="gate-mark">
+      <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M24 6C15 10 9 18 9 26a15 15 0 0030 0c0-8-6-16-15-20z" fill="#2E7150"/>
+        <circle cx="24" cy="27" r="6.5" fill="#FAF8F3"/>
+      </svg>
+    </div>
+    <h1 data-i18n="gateTitle">이화인 인증</h1>
+    <p class="desc" data-i18n="gateDesc">이화여자대학교 재학생·교환학생만 이용할 수 있는 순환 장터예요. 학교 이메일로 본인 확인 후 이용해 주세요.</p>
+
+    <div class="field">
+      <label data-i18n="labelEmail">이화 이메일</label>
+      <input type="email" id="emailInput" placeholder="yourname@ewhain.net">
+      <div class="field-hint" data-i18n="hintEmail">@ewhain.net 또는 @ewha.ac.kr 계정으로 인증해 주세요.</div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label data-i18n="labelStart">재학(예정) 시작일</label>
+        <input type="date" id="startInput">
+      </div>
+      <div class="field">
+        <label data-i18n="labelEnd">재학(예정) 종료일</label>
+        <input type="date" id="endInput">
+      </div>
+    </div>
+
+    <div class="field">
+      <label data-i18n="labelStudentType">학생 구분</label>
+      <div class="type-toggle-row">
+        <input type="radio" name="studentType" id="studentTypeDomestic" value="domestic" class="visually-hidden" checked>
+        <label for="studentTypeDomestic" class="type-toggle-btn" data-i18n="studentTypeDomestic">재학생</label>
+        <input type="radio" name="studentType" id="studentTypeExchange" value="exchange" class="visually-hidden">
+        <label for="studentTypeExchange" class="type-toggle-btn" data-i18n="studentTypeExchange">교환학생</label>
+      </div>
+    </div>
+    <div class="threshold-note" data-i18n="thresholdNote">
+      교환학생은 국내 중고 플랫폼 이용이 어려운 점을 고려해서, 재학생(5개)보다 적은 3개의 새싹 스탬프로 포인트를 받을 수 있어요.
+    </div>
+
+    <div class="gate-error" id="gateError" data-i18n="gateErrorText">학교 이메일 형식과 재학 기간을 다시 확인해 주세요.</div>
+
+    <button class="btn-primary-full" id="gateSubmit" data-i18n="gateSubmit">인증하고 시작하기</button>
+    <div class="gate-foot" data-i18n="gateFoot">이 서비스는 글로벌 교류 학생의 순환 소비를 돕기 위해 만들어졌어요 (SDGs 17. 파트너십).</div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+<div class="wrap">
+  <div class="hero">
+    <div class="eyebrow" data-i18n="heroEyebrow">이화인 전용 · 순환 장터</div>
+    <h2 data-i18n="heroTitle">EWHA'S GREEN TRADE</h2>
+    <p data-i18n="heroDesc">캠퍼스 안에서 물건이 한 번 더 쓰이도록. 재학생과 교환학생 모두 편하게 사고파는 공간이에요.</p>
+  </div>
+
+  <div class="layout-grid">
+  <div class="main-col">
+
+  <div class="search-row">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="text" id="searchInput" data-i18n-placeholder="searchPlaceholder" placeholder="물건 이름으로 검색해 보세요">
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-cat="all" data-i18n="tabAll">전체</button>
+    <button class="tab" data-cat="beauty" data-i18n="tabBeauty">뷰티</button>
+    <button class="tab" data-cat="tech" data-i18n="tabTech">전자기기</button>
+    <button class="tab" data-cat="life" data-i18n="tabLife">생활용품</button>
+    <button class="tab" data-cat="etc" data-i18n="tabEtc">기타</button>
+  </div>
+
+  <div class="tabs tabs-sub" id="typeTabs">
+    <button class="tab tab-sub active" data-type="all" data-i18n="typeAll">전체 방식</button>
+    <button class="tab tab-sub" data-type="sell" data-i18n="typeSell">판매</button>
+    <button class="tab tab-sub" data-type="share" data-i18n="typeShare">나눔</button>
+    <button class="tab tab-sub" data-type="donate" data-i18n="typeDonate">기부</button>
+  </div>
+
+  <div class="grid-view" id="gridView">
+    <div class="count-row">
+      <span data-i18n="countLabelText">지금 올라와 있는 물건</span>
+      <div style="display:flex; gap:8px;">
+        <button class="register-btn" id="refreshProductsBtn" style="background:var(--white); color:var(--green-deep); border:1px solid var(--green-deep);">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 12a9 9 0 11-3-6.7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M21 4v5h-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-i18n="refreshBtn">새 물건 불러오기</span>
+        </button>
+        <button class="register-btn" id="openRegisterBtn">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 5v14M5 12h14" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <span data-i18n="registerBtn">물건 등록하기</span>
+        </button>
+      </div>
+    </div>
+    <div class="count-row" style="margin-top:-10px;"><span></span><b id="countLabel">9개</b></div>
+    <div class="grid" id="grid"><div class="inbox-empty" data-i18n="loadingProducts">물건을 불러오는 중이에요...</div></div>
+
+    <div class="demo-row">
+      <span data-i18n="demoText">데모용 · 거래를 완료하면 포인트가 쌓여요</span>
+      <button id="demoBtn" data-i18n="demoBtn">거래 1건 완료 처리</button>
+    </div>
+  </div>
+
+  <div class="detail" id="detailView">
+    <button class="back-btn" id="backBtn" data-i18n="backBtn">← 목록으로</button>
+    <div class="detail-layout" id="detailContent"></div>
+  </div>
+
+  </div>
+
+  <aside class="side-panel">
+    <h3 data-i18n="sideTitle">EWHA'S GREEN TRADE 안내</h3>
+
+    <div class="donation-stat-box">
+      <div class="donation-stat-number" id="donationStatNumber">0</div>
+      <div class="donation-stat-label" data-i18n="donationStatLabel">지금까지 이 장터를 통해<br>기부된 물품이에요</div>
+    </div>
+
+    <details open>
+      <summary data-i18n="sideHowTitle">이용 방법</summary>
+      <div class="side-body">
+        <ol>
+          <li data-i18n="sideHow1">이화 이메일로 인증하고 재학 정보를 입력해요.</li>
+          <li data-i18n="sideHow2">카테고리·검색으로 원하는 물건을 찾아요.</li>
+          <li data-i18n="sideHow3">상세 페이지에서 상태와 거래 장소를 확인해요.</li>
+          <li data-i18n="sideHow4">쪽지 보내기로 약속을 잡고 직거래해요.</li>
+          <li data-i18n="sideHow5">거래가 끝나면 새싹 스탬프가 쌓이고, 목표 개수를 채우면 앱 내 포인트로 바뀌어요.</li>
+          <li data-i18n="sideHow6">팔 물건이 있으면 "물건 등록하기"로 사진·제목·설명을 올리고 판매/기부를 선택해요.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details>
+      <summary data-i18n="sidePurposeTitle">만든 목적</summary>
+      <div class="side-body" data-i18n="sidePurposeBody">
+        생활에 필요한 물품을 구하거나 처리해야 하는 교환학생을 위해 만들었어요. 교환학생은 한국 학생과 달리 기존 국내 중고거래 앱·커뮤니티를 이용하기 어려운 경우가 많아요. 그래서 누구나 쓰기 편한 글로벌 중고장터를 만들어 편리함을 더하고, 물품이 이화 안에서 거래되거나 기부를 통해 순환되는 과정으로 SDGs 17번 목표 "Partnerships for the Goals"를 실현하고자 해요.
+      </div>
+    </details>
+
+    <details>
+      <summary data-i18n="sideDonateTitle">기부 시스템</summary>
+      <div class="side-body" data-i18n="sideDonateBody">
+        기부용으로 등록된 물품과, 끝까지 거래되지 않은 상품은 구세군·컨선월드와이드 한국사무소 등 외부 기관으로 전달돼요.
+      </div>
+    </details>
+
+    <details>
+      <summary data-i18n="sideEffectTitle">기대 효과</summary>
+      <div class="side-body">
+        <ul>
+          <li data-i18n="sideEffect1">환경·자원 순환의 지속가능성</li>
+          <li data-i18n="sideEffect2">재학생-교환학생 간 교류 접점 확대</li>
+          <li data-i18n="sideEffect3">교환학생 생활 편의 증진</li>
+          <li data-i18n="sideEffect4">글로벌 네트워크 확대</li>
+          <li data-i18n="sideEffect5">데이터 자산 축적</li>
+        </ul>
+      </div>
+    </details>
+
+    <div class="side-credit" data-i18n="sideCredit">EWHA EGISE(이화글로벌 사회공헌원) G4A 서포터즈 2기 17팀이 만들었어요.</div>
+  </aside>
+
+  </div>
+
+  <footer class="site">
+    <div class="sdg-badge">
+      <div class="dot">17</div>
+      <span data-i18n="footSdg">SDGs 파트너십 목표와 함께하는 캠퍼스 순환 경제</span>
+    </div>
+    <div class="tag" data-i18n="footTag">이화여자대학교 재학생·교환학생 전용 서비스</div>
+  </footer>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="registerModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 data-i18n="modalTitle">물건 등록하기</h2>
+      <button class="modal-close" id="closeRegisterBtn">&times;</button>
+    </div>
+
+    <div class="field">
+      <label data-i18n="labelPhoto">사진</label>
+      <label class="photo-upload" id="photoUploadLabel" for="photoInput">
+        <div class="placeholder" id="photoPlaceholder" data-i18n="photoPlaceholder">눌러서 사진을 선택해 주세요</div>
+      </label>
+      <input type="file" accept="image/*" id="photoInput" class="visually-hidden">
+    </div>
+
+    <div class="field">
+      <label data-i18n="labelTitle">제목</label>
+      <input type="text" id="regTitle" placeholder="">
+    </div>
+
+    <div class="field">
+      <label data-i18n="labelCategory">카테고리</label>
+      <select id="regCat">
+        <option value="beauty" data-i18n="tabBeauty">뷰티</option>
+        <option value="tech" data-i18n="tabTech">전자기기</option>
+        <option value="life" data-i18n="tabLife">생활용품</option>
+        <option value="etc" data-i18n="tabEtc">기타</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label data-i18n="labelType">처리 방식</label>
+      <div class="type-toggle-row">
+        <input type="radio" name="regType" id="regTypeSell" value="sell" class="visually-hidden" checked>
+        <label for="regTypeSell" class="type-toggle-btn" data-i18n="typeSell">판매</label>
+        <input type="radio" name="regType" id="regTypeShare" value="share" class="visually-hidden">
+        <label for="regTypeShare" class="type-toggle-btn" data-i18n="typeShare">나눔</label>
+        <input type="radio" name="regType" id="regTypeDonate" value="donate" class="visually-hidden">
+        <label for="regTypeDonate" class="type-toggle-btn" data-i18n="typeDonate">기부</label>
+      </div>
+    </div>
+
+    <div class="field" id="regPriceField">
+      <label data-i18n="labelPrice">가격 (원)</label>
+      <input type="number" id="regPrice" min="0" step="500" placeholder="0">
+    </div>
+
+    <div class="donate-dropoff-box" id="regDonateBox" style="display:none;">
+      <button type="button" class="donate-dropoff-btn" id="regDropoffBtn" data-i18n="dropoffBtn">기관에 물품 보내기</button>
+      <div class="donate-dropoff-fields" id="regDropoffFields">
+        <div class="field">
+          <label data-i18n="labelDropoffTime">학생문화관에 놓을 시간</label>
+          <input type="time" id="regDropoffTime">
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label data-i18n="labelOrgOptional">전달 희망 단체 (선택)</label>
+          <input type="text" id="regOrg" placeholder="비워두면 구세군·컨선월드와이드 중 배정돼요">
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label data-i18n="labelContent">내용</label>
+      <textarea id="regContent" placeholder=""></textarea>
+    </div>
+
+    <div class="modal-error" id="modalError" data-i18n="modalErrorText">사진, 제목, 내용을 모두 입력해 주세요.</div>
+
+    <button class="btn-primary-full" id="submitRegisterBtn" data-i18n="submitRegister">등록하기</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="inboxModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 data-i18n="inboxTitle">쪽지함</h2>
+      <button class="modal-close" id="closeInboxBtn">&times;</button>
+    </div>
+    <div class="inbox-list" id="inboxList"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="chatModal">
+  <div class="modal-card chat-modal-card">
+    <div class="modal-head">
+      <h2 id="chatModalTitle">물품명</h2>
+      <button class="modal-close" id="closeChatBtn">&times;</button>
+    </div>
+    <div class="chat-live-note" data-i18n="chatLiveNote">등록자도 같은 창에서 답장할 수 있어요 (몇 초마다 자동으로 새 메시지를 확인해요)</div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="chat-input-row">
+      <input type="text" id="chatInput" data-i18n-placeholder="chatInputPlaceholder" placeholder="메시지를 입력하세요">
+      <button class="chat-send-btn" id="chatSendBtn" aria-label="전송">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M22 2L11 13" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 2l-7 20-4-9-9-4 20-7z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const I18N = {
+  ko: {
+    brandName: "EWHA'S GREEN TRADE", brandSub: "이화인 순환 장터",
+    gateTitle: "이화인 인증", gateDesc: "이화여자대학교 재학생·교환학생만 이용할 수 있는 순환 장터예요. 학교 이메일로 본인 확인 후 이용해 주세요.",
+    labelEmail: "이화 이메일", hintEmail: "@ewhain.net 또는 @ewha.ac.kr 계정으로 인증해 주세요.",
+    labelStart: "재학(예정) 시작일", labelEnd: "재학(예정) 종료일",
+    labelStudentType: "학생 구분", studentTypeDomestic: "재학생", studentTypeExchange: "교환학생",
+    thresholdNote: "교환학생은 국내 중고 플랫폼 이용이 어려운 점을 고려해서, 재학생(5개)보다 적은 3개의 새싹 스탬프로 포인트를 받을 수 있어요.",
+    gateErrorText: "학교 이메일 형식과 재학 기간을 다시 확인해 주세요.",
+    gateSubmit: "인증하고 시작하기",
+    gateFoot: "이 서비스는 글로벌 교류 학생의 순환 소비를 돕기 위해 만들어졌어요 (SDGs 17. 파트너십).",
+    heroEyebrow: "이화인 전용 · 순환 장터", heroTitle: "EWHA'S GREEN TRADE",
+    heroDesc: "캠퍼스 안에서 물건이 한 번 더 쓰이도록. 재학생과 교환학생 모두 편하게 사고파는 공간이에요.",
+    tabAll: "전체", tabBeauty: "뷰티", tabTech: "전자기기", tabLife: "생활용품", tabEtc: "기타",
+    typeAll: "전체 방식", typeSell: "판매", typeShare: "나눔", typeDonate: "기부",
+    countLabelText: "지금 올라와 있는 물건",
+    demoText: "데모용 · 거래를 완료하면 포인트가 쌓여요", demoBtn: "거래 1건 완료 처리",
+    backBtn: "← 목록으로",
+    footSdg: "SDGs 파트너십 목표와 함께하는 캠퍼스 순환 경제", footTag: "이화여자대학교 재학생·교환학생 전용 서비스",
+    chatBtn: "쪽지 보내기",
+    donateItemLabel: "기부 물품", shareItemLabel: "나눔 (무료)", donateRecipient: "전달처",
+    donateNote: "이 물건은 직거래하지 않고, 등록된 시간에 학생문화관에 놓아두면 전달처로 보내져요.",
+    donationStatLabel: "지금까지 이 장터를 통해<br>기부된 물품이에요",
+    dropoffBtn: "기관에 물품 보내기", labelDropoffTime: "학생문화관에 놓을 시간",
+    submitDonate: "기부하기", modalErrorDropoff: "학생문화관에 놓을 시간을 입력해 주세요.",
+    toastDonateRegistered: "기부 등록이 완료됐어요. 등록하신 시간에 학생문화관에 놓아주세요!",
+    domestic: "국내 재학생", exchange: "교환학생",
+    toastChat: "쪽지를 보냈어요! 쪽지함에서 확인할 수 있어요.",
+    toastReward: "축하해요! 포인트가 적립되고 카페 상품권 추첨에도 자동 응모돼요 🎉", toastProgress: "거래 완료! 새싹 스탬프가 쌓였어요.",
+    registerBtn: "물건 등록하기", modalTitle: "물건 등록하기",
+    labelPhoto: "사진", photoPlaceholder: "눌러서 사진을 선택해 주세요",
+    labelTitle: "제목", labelCategory: "카테고리", labelType: "처리 방식",
+    labelPrice: "가격 (원)", labelOrgOptional: "전달 희망 단체 (선택)", labelContent: "내용",
+    modalErrorText: "사진, 제목, 내용을 모두 입력해 주세요.",
+    submitRegister: "등록하기", toastRegistered: "등록이 완료됐어요. 다른 사람에게도 목록에 보여요!",
+    mySeller: "나(내 등록)",
+    searchPlaceholder: "물건 이름으로 검색해 보세요",
+    ppTitle: "새싹 스탬프 안내",
+    ppBody1: "거래가 완료될 때마다 새싹 스탬프가 하나씩 쌓여요.",
+    ppBodyCount: "국내 재학생 5개 · 교환학생 3개",
+    ppBody2: "목표 개수를 모으면 앱 내에서 사용할 수 있는 포인트로 바뀌어요.",
+    ppBody3: "스탬프를 모두 채운 분들 중 추첨으로 10명에게 카페 상품권을 드려요 (포인트로 이미 바꾸신 분도 누적 기록 기준으로 추첨 대상에 포함돼요).",
+    sideTitle: "EWHA'S GREEN TRADE 안내",
+    sideHowTitle: "이용 방법",
+    sideHow1: "이화 이메일로 인증하고 재학 정보를 입력해요.",
+    sideHow2: "카테고리·검색으로 원하는 물건을 찾아요.",
+    sideHow3: "상세 페이지에서 상태와 거래 장소를 확인해요.",
+    sideHow4: "쪽지 보내기로 약속을 잡고 직거래해요.",
+    sideHow5: "거래가 끝나면 새싹 스탬프가 쌓이고, 목표 개수를 채우면 앱 내 포인트로 바뀌어요.",
+    sideHow6: "팔 물건이 있으면 \"물건 등록하기\"로 사진·제목·설명을 올리고 판매/기부를 선택해요.",
+    sidePurposeTitle: "만든 목적",
+    sidePurposeBody: "생활에 필요한 물품을 구하거나 처리해야 하는 교환학생을 위해 만들었어요. 교환학생은 한국 학생과 달리 기존 국내 중고거래 앱·커뮤니티를 이용하기 어려운 경우가 많아요. 그래서 누구나 쓰기 편한 글로벌 중고장터를 만들어 편리함을 더하고, 물품이 이화 안에서 거래되거나 기부를 통해 순환되는 과정으로 SDGs 17번 목표 \"Partnerships for the Goals\"를 실현하고자 해요.",
+    sideDonateTitle: "기부 시스템",
+    sideDonateBody: "기부용으로 등록된 물품과, 끝까지 거래되지 않은 상품은 구세군·컨선월드와이드 한국사무소 등 외부 기관으로 전달돼요.",
+    sideEffectTitle: "기대 효과",
+    sideEffect1: "환경·자원 순환의 지속가능성",
+    sideEffect2: "재학생-교환학생 간 교류 접점 확대",
+    sideEffect3: "교환학생 생활 편의 증진",
+    sideEffect4: "글로벌 네트워크 확대",
+    sideEffect5: "데이터 자산 축적",
+    sideCredit: "EWHA EGISE(이화글로벌 사회공헌원) G4A 서포터즈 2기 17팀이 만들었어요.",
+    inboxTitle: "쪽지함", inboxEmpty: "아직 보낸 쪽지가 없어요.",
+    inboxMsgLine: "판매자에게 쪽지를 보냈어요.",
+    refreshBtn: "새 물건 불러오기", loadingProducts: "물건을 불러오는 중이에요...",
+    chatLiveNote: "등록자도 같은 창에서 답장할 수 있어요 (몇 초마다 자동으로 새 메시지를 확인해요)",
+    chatInputPlaceholder: "메시지를 입력하세요", chatEmpty: "첫 메시지를 보내 보세요!"
+  },
+  en: {
+    brandName: "EWHA'S GREEN TRADE", brandSub: "Circular Market for Ewha Students",
+    gateTitle: "Verify Ewha Student Status", gateDesc: "This circular market is only for Ewha Womans University students and exchange students. Please verify with your school email.",
+    labelEmail: "Ewha Email", hintEmail: "Please use an @ewhain.net or @ewha.ac.kr account.",
+    labelStart: "Enrollment Start Date", labelEnd: "Enrollment End Date",
+    labelStudentType: "Student Type", studentTypeDomestic: "Local Student", studentTypeExchange: "Exchange Student",
+    thresholdNote: "Exchange students, who often can't easily use domestic resale platforms, only need 3 sprout stamps for points instead of the 5 required for local students.",
+    gateErrorText: "Please check your school email format and enrollment dates.",
+    gateSubmit: "Verify & Start",
+    gateFoot: "Built to support circular consumption for exchange students (SDG 17: Partnerships).",
+    heroEyebrow: "For Ewha Students Only · Circular Market", heroTitle: "EWHA'S GREEN TRADE",
+    heroDesc: "Giving items a second life on campus. A comfortable space for both local and exchange students.",
+    tabAll: "All", tabBeauty: "Beauty", tabTech: "Electronics", tabLife: "Daily Goods", tabEtc: "Other",
+    typeAll: "All Types", typeSell: "For Sale", typeShare: "Free Share", typeDonate: "Donation",
+    countLabelText: "Items listed now",
+    demoText: "Demo only · Points accrue when a trade is completed", demoBtn: "Mark 1 Trade Complete",
+    backBtn: "← Back to list",
+    footSdg: "Campus circular economy in line with SDG 17 Partnerships", footTag: "Exclusively for Ewha students & exchange students",
+    chatBtn: "Send Message",
+    donateItemLabel: "Donation Item", shareItemLabel: "Free Share", donateRecipient: "Recipient Org",
+    donateNote: "This item isn't for direct trade — drop it off at the Student Culture Center at the time listed, and it'll be passed on to the recipient org.",
+    donationStatLabel: "Items donated through<br>this marketplace so far",
+    dropoffBtn: "Send to Donation Org", labelDropoffTime: "Drop-off Time at Student Culture Center",
+    submitDonate: "Donate Item", modalErrorDropoff: "Please enter a drop-off time at the Student Culture Center.",
+    toastDonateRegistered: "Donation listed! Please drop it off at the Student Culture Center at your chosen time.",
+    domestic: "Local Student", exchange: "Exchange Student",
+    toastChat: "Message sent! You can check it in your inbox.",
+    toastReward: "Congrats! Points added, and you're auto-entered in the cafe gift card drawing 🎉", toastProgress: "Trade complete! A sprout stamp was added.",
+    registerBtn: "List an Item", modalTitle: "List an Item",
+    labelPhoto: "Photo", photoPlaceholder: "Tap to choose a photo",
+    labelTitle: "Title", labelCategory: "Category", labelType: "Type",
+    labelPrice: "Price (KRW)", labelOrgOptional: "Preferred Recipient Org (optional)", labelContent: "Description",
+    modalErrorText: "Please add a photo, title, and description.",
+    submitRegister: "List Item", toastRegistered: "Listed! Other users can see it too.",
+    mySeller: "Me (my listing)",
+    searchPlaceholder: "Search items by name",
+    ppTitle: "About Sprout Stamps",
+    ppBody1: "You earn a sprout stamp every time a trade is completed.",
+    ppBodyCount: "Local students: 5 · Exchange students: 3",
+    ppBody2: "Once you hit your target number, they convert into points you can use in the app.",
+    ppBody3: "Among everyone who fills their stamp card, 10 people are chosen by lottery for a cafe gift card (this is based on cumulative stamps, so it includes people who've already converted theirs into points).",
+    sideTitle: "About EWHA'S GREEN TRADE",
+    sideHowTitle: "How to Use",
+    sideHow1: "Verify with your Ewha email and enter your enrollment period.",
+    sideHow2: "Browse by category or search for what you need.",
+    sideHow3: "Check condition and meetup spot on the item's detail page.",
+    sideHow4: "Send a message to arrange a time and place to meet.",
+    sideHow5: "After a trade, you earn a sprout stamp — collect enough and they convert into in-app points.",
+    sideHow6: "Have something to sell? Use \"List an Item\" to add a photo, title, and description, and choose sell or donate.",
+    sidePurposeTitle: "Why We Built This",
+    sidePurposeBody: "This was built for exchange students who need to acquire or pass on everyday items during their time in Korea. Unlike Korean students, exchange students often struggle to use existing domestic resale apps and communities. So we built a global marketplace that's easy for anyone to use, letting items circulate within Ewha through resale or donation — putting SDG 17, \"Partnerships for the Goals,\" into practice.",
+    sideDonateTitle: "Donation System",
+    sideDonateBody: "Items listed for donation, along with items that never sell, are passed on to outside organizations such as the Salvation Army and Concern Worldwide Korea.",
+    sideEffectTitle: "Expected Impact",
+    sideEffect1: "Sustainability through environmental and resource circulation",
+    sideEffect2: "More points of exchange between local and exchange students",
+    sideEffect3: "A more convenient life for exchange students",
+    sideEffect4: "Expanded global network",
+    sideEffect5: "Accumulated data assets",
+    sideCredit: "Made by Team 17, 2nd G4A Supporters, EWHA EGISE (Ewha Global Social Innovation Center).",
+    inboxTitle: "Messages", inboxEmpty: "You haven't sent any messages yet.",
+    inboxMsgLine: "Sent a message to the seller.",
+    refreshBtn: "Load New Items", loadingProducts: "Loading items...",
+    chatLiveNote: "The seller can reply in this same window (checks for new messages every few seconds)",
+    chatInputPlaceholder: "Type a message", chatEmpty: "Send the first message!"
+  }
+};
+
+let lang = "ko";
+
+const ICONS = {
+  tint: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 22h24l-3 30a5 5 0 01-5 4.5H28a5 5 0 01-5-4.5L20 22z" fill="currentColor"/><rect x="24" y="8" width="16" height="14" rx="3" fill="currentColor" opacity="0.3"/></svg>`,
+  cushion: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="10" width="44" height="44" rx="8" fill="currentColor"/><circle cx="32" cy="32" r="13" fill="white" opacity="0.5"/></svg>`,
+  perfume: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="27" y="6" width="10" height="8" fill="currentColor" opacity="0.6"/><path d="M22 18h20l4 8v28a4 4 0 01-4 4H22a4 4 0 01-4-4V26l4-8z" fill="currentColor"/></svg>`,
+  earbuds: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="24" width="16" height="24" rx="8" fill="currentColor"/><rect x="40" y="24" width="16" height="24" rx="8" fill="currentColor"/><path d="M16 24V16a16 16 0 0132 0v8" stroke="currentColor" stroke-width="4" fill="none"/></svg>`,
+  battery: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="10" width="26" height="44" rx="6" fill="currentColor"/><path d="M40 24l-14 16h8l-4 12 16-18h-8l2-10z" fill="currentColor" opacity="0.7"/></svg>`,
+  calc: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="12" y="6" width="40" height="52" rx="5" fill="currentColor"/><rect x="18" y="14" width="28" height="10" rx="2" fill="white" opacity="0.5"/><circle cx="22" cy="34" r="4" fill="white"/><circle cx="32" cy="34" r="4" fill="white"/><circle cx="42" cy="34" r="4" fill="white"/><circle cx="22" cy="46" r="4" fill="white"/><circle cx="32" cy="46" r="4" fill="white"/><circle cx="42" cy="46" r="4" fill="white"/></svg>`,
+  umbrella: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 30a26 26 0 0152 0z" fill="currentColor"/><rect x="30" y="30" width="4" height="26" fill="currentColor"/></svg>`,
+  tumbler: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18 12h28l-4 42a5 5 0 01-5 4.5H27a5 5 0 01-5-4.5L18 12z" fill="currentColor"/><rect x="16" y="8" width="32" height="6" rx="3" fill="currentColor" opacity="0.7"/></svg>`,
+  blanket: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="14" width="48" height="36" rx="4" fill="currentColor"/><path d="M8 24h48M8 34h48M8 44h48" stroke="white" stroke-width="3" opacity="0.4"/></svg>`,
+  generic: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="12" width="48" height="40" rx="4" fill="currentColor" opacity="0.85"/><circle cx="22" cy="26" r="5" fill="white" opacity="0.6"/><path d="M12 46l14-14 10 10 8-8 8 8" stroke="white" stroke-width="3" fill="none" opacity="0.6"/></svg>`
+};
+
+const SEED_PRODUCTS = [
+  { id:1, cat:"beauty", type:"sell", name:"롬앤 쥬시래스팅 틴트 (핑크 계열)", price:4000, cond:"3번 사용, 거의 새것", seller:"다정한 고양이", loc:"본관 매점 앞", icon:"tint", note:"색이 안 어울려서 정리해요! 실제로 딱 3번밖에 안 썼어요.", likes:3 },
+  { id:2, cat:"beauty", type:"sell", name:"미샤 쿠션 팩트 21호", price:7000, cond:"70% 남음", seller:"성실한 다람쥐", loc:"신관 1층 로비", icon:"cushion", note:"호수가 안 맞아서 팔아요. 향 좋고 커버력 좋아요.", likes:5 },
+  { id:3, cat:"beauty", type:"donate", name:"딥디크 미니 향수 샘플 5ml", price:9000, cond:"미개봉", seller:"존경받는 개미", loc:"급식실 앞", icon:"perfume", note:"선물 받았는데 취향이 아니라서 미개봉으로 넘겨요.", org:"구세군", likes:8 },
+  { id:4, cat:"tech", type:"sell", name:"무선 이어폰 (케이스 포함)", price:15000, cond:"사용감 있음, 정상 작동", seller:"씩씩한 너구리", loc:"도서관 입구", icon:"earbuds", note:"한쪽 배터리가 조금 빨리 닳아요, 감안하고 가격 내렸어요.", likes:2 },
+  { id:5, cat:"tech", type:"sell", name:"보조배터리 10000mAh", price:8000, cond:"사용감 조금 있음", seller:"부지런한 벌", loc:"체육관 뒤", icon:"battery", note:"충전 잘 돼요. 케이블은 따로 안 드려요.", likes:1 },
+  { id:6, cat:"tech", type:"sell", name:"공학용 계산기 (fx-991)", price:12000, cond:"깨끗함", seller:"차분한 고래", loc:"교무실 옆 복도", icon:"calc", note:"졸업하는 선배가 파는 거예요, 시험 기간에 딱이에요.", likes:6 },
+  { id:7, cat:"life", type:"sell", name:"3단 자동 우산 (네이비)", price:5000, cond:"몇 번 사용", seller:"용감한 여우", loc:"정문 신발장", icon:"umbrella", note:"우산 두 개가 생겨서 하나 정리해요.", likes:0 },
+  { id:8, cat:"life", type:"sell", name:"스텐 텀블러 500ml", price:6000, cond:"거의 새것", seller:"상냥한 토끼", loc:"급식실 앞", icon:"tumbler", note:"세척 다 하고 드려요. 뚜껑 새것으로 교체했어요.", likes:4 },
+  { id:9, cat:"life", type:"donate", name:"기숙사용 무릎담요", price:7000, cond:"세탁 완료", seller:"지혜로운 부엉이", loc:"기숙사 로비", icon:"blanket", note:"기숙사 나가서 필요 없어졌어요, 두껍고 따뜻해요.", org:"컨선월드와이드 한국사무소", likes:7 }
+];
+let PRODUCTS = SEED_PRODUCTS.map(p => ({ ...p }));
+let nextId = 10;
+let likedIds = new Set();
+let myChatThreads = []; // [{itemId, itemName}]
+
+async function initProducts() {
+  try {
+    const result = await window.storage.get("products", true);
+    if (result && result.value) {
+      PRODUCTS = JSON.parse(result.value);
+      nextId = PRODUCTS.reduce((max, p) => Math.max(max, p.id), 0) + 1;
+    } else {
+      await window.storage.set("products", JSON.stringify(PRODUCTS), true);
+    }
+  } catch (err) {
+    console.error("공유 저장소를 불러오지 못했어요. 이 브라우저에서만 보이는 기본 데이터로 표시해요.", err);
+    showToast(lang === "ko" ? "공유 저장소 연결에 실패해서 기본 목록만 보여요. 잠시 후 새로고침해 주세요." : "Couldn't connect to shared storage — showing default items. Try refreshing shortly.");
+  }
+  render();
+}
+
+async function saveProducts(productData) {
+  try {
+    // 혹시라도 비어있는 데이터가 들어오는 경우 방지
+    if (!productData) {
+      console.error('저장할 상품 데이터가 없습니다.');
+      return;
+    }
+
+    const response = await fetch('http://localhost:5000/api/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(productData)
+    });
+
+    if (!response.ok) {
+      const errText = await response.text();
+      console.error('서버 저장 실패:', response.status, errText);
+      return;
+    }
+
+    const result = await response.json();
+    console.log('🎉 DB 저장 성공:', result);
+  } catch (error) {
+    console.error('네트워크 에러:', error);
+  }
+}
+
+ // 백엔드 DB에서 물품 목록을 다시 불러오는 새로고침 함수
+async function refreshProducts() {
+  try {
+    const response = await fetch('http://localhost:5000/api/products');
+    
+    if (!response.ok) {
+      throw new Error('서버 응답 실패');
+    }
+
+    const rawProducts = await response.json();
+    console.log('새로고침 성공! 가져온 원본 데이터:', rawProducts);
+
+    // DB 데이터를 프론트엔드 카드 렌더링 규격에 맞춰 안전하게 변환
+    const products = rawProducts.map(p => ({
+      id: p.id,
+      cat: p.cat || p.category || 'etc',
+      type: p.type || 'sell',
+      name: p.name || p.title || '제목 없음',
+      price: p.price || 0,
+      cond: p.cond || '판매자 등록',
+      seller: p.seller || '익명',
+      loc: p.loc || '직거래 장소 협의',
+      icon: p.icon || 'generic',
+      photoData: p.photoData || p.imageUrl || null,
+      note: p.note || p.description || '',
+      likes: p.likes || 0
+    }));
+
+    // 전역 변수 PRODUCTS 업데이트
+    if (typeof PRODUCTS !== 'undefined') {
+      PRODUCTS = products;
+    }
+
+    // 물품 데이터를 화면에 그려주는 기존 함수 실행
+    if (typeof renderProducts === 'function') {
+      renderProducts(products);
+    } else if (typeof render === 'function') {
+      render();
+    }
+  } catch (error) {
+    console.error('새로고침 실패:', error);
+    
+    if (typeof showToast === 'function') {
+      showToast(typeof lang !== 'undefined' && lang === "ko" ? "새로고침에 실패했어요. 잠시 후 다시 시도해 주세요." : "Refresh failed — please try again shortly.");
+    }
+  }
+}
+
+async function loadPersonalData() {
+  try {
+    const likeResult = await window.storage.get("likedIds", false);
+    if (likeResult && likeResult.value) likedIds = new Set(JSON.parse(likeResult.value));
+  } catch (err) { /* 저장된 값 없음 */ }
+  try {
+    const threadResult = await window.storage.get("chatThreads", false);
+    if (threadResult && threadResult.value) myChatThreads = JSON.parse(threadResult.value);
+  } catch (err) { /* 저장된 값 없음 */ }
+  // 만약 loadPersonalData 안에 데이터를 가져오는 부분이 있다면 아래처럼 수정
+  const myNickname = localStorage.getItem('myNickname') || ensureMyNickname();
+    updateInboxCount();
+}
+
+function saveLikedIds() {
+  try {
+    // likedIds가 Set 객체이므로 Array로 변환하여 로컬스토리지에 저장합니다.
+    const arrayData = Array.from(likedIds);
+    localStorage.setItem('likedIds', JSON.stringify(arrayData));
+  } catch (e) {
+    console.error('좋아요 저장 실패:', e);
+  }
+}
+
+let userType = null;     // "domestic" | "exchange"
+let requiredCount = null; // 5 or 3
+let completedCount = 0;
+let currentCat = "all";
+
+function t(key) { return I18N[lang][key] || key; }
+
+function applyI18n() {
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.getAttribute("data-i18n");
+    if (I18N[lang][key]) el.textContent = I18N[lang][key];
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+    const key = el.getAttribute("data-i18n-placeholder");
+    if (I18N[lang][key]) el.placeholder = I18N[lang][key];
+  });
+  document.getElementById("emailInput").placeholder = "yourname@ewhain.net";
+  document.getElementById("regTitle").placeholder = lang === "ko" ? "예: 롬앤 틴트 팔아요" : "e.g. Selling a lip tint";
+  document.getElementById("regContent").placeholder = lang === "ko" ? "상태, 거래 방식 등을 자유롭게 적어 주세요" : "Describe condition, meetup preferences, etc.";
+  document.getElementById("regOrg").placeholder = lang === "ko" ? "비워두면 구세군·컨선월드와이드 중 배정돼요" : "Leave blank to auto-assign to a partner org";
+  updateChip();
+  render();
+}
+
+document.querySelectorAll(".lang-toggle button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".lang-toggle button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    lang = btn.dataset.lang;
+    applyI18n();
+  });
+});
+
+const SPROUT_SVG = `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 21V9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 9c0-4-3.2-6.5-7.5-6.5C4.5 6.8 7.7 10 12 9z" fill="currentColor"/><path d="M12 9c0-4 3.2-6.5 7.5-6.5C19.5 6.8 16.3 10 12 9z" fill="currentColor"/></svg>`;
+
+function updateChip() {
+  if (!userType) return;
+  document.getElementById("chipBadge").textContent = userType === "exchange" ? t("exchange") : t("domestic");
+  document.getElementById("chipProg").textContent = `${completedCount} / ${requiredCount}`;
+  const stampRow = document.getElementById("stampRow");
+  let stamps = "";
+  for (let i = 0; i < requiredCount; i++) {
+    stamps += `<span class="stamp ${i < completedCount ? "filled" : ""}">${SPROUT_SVG}</span>`;
+  }
+  stampRow.innerHTML = stamps;
+}
+
+document.getElementById("pointsInfoBtn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  document.getElementById("pointsPopover").classList.toggle("show");
+});
+document.addEventListener("click", (e) => {
+  const popover = document.getElementById("pointsPopover");
+  if (popover.classList.contains("show") && !popover.contains(e.target) && e.target.id !== "pointsInfoBtn") {
+    popover.classList.remove("show");
+  }
+});
+
+document.getElementById("gateSubmit").addEventListener("click", () => {
+  const email = document.getElementById("emailInput").value.trim();
+  const start = document.getElementById("startInput").value;
+  const end = document.getElementById("endInput").value;
+  const emailOk = /^[^\s@]+@(ewhain\.net|ewha\.ac\.kr)$/i.test(email);
+  const errEl = document.getElementById("gateError");
+
+  if (!emailOk || !start || !end || new Date(end) <= new Date(start)) {
+    errEl.classList.add("show");
+    return;
+  }
+  errEl.classList.remove("show");
+
+  userType = document.getElementById("studentTypeExchange").checked ? "exchange" : "domestic";
+  requiredCount = userType === "domestic" ? 5 : 3;
+  completedCount = 0;
+
+  document.getElementById("gateView").style.display = "none";
+  document.getElementById("app").classList.add("show");
+  document.getElementById("userChip").classList.add("show");
+  document.getElementById("openInboxBtn").style.display = "flex";
+  updateChip();
+  loadPersonalData().then(() => render());
+  render();
+
+  document.getElementById("pointsPopover").classList.add("show");
+  setTimeout(() => document.getElementById("pointsPopover").classList.remove("show"), 6000);
+});
+
+document.getElementById("demoBtn").addEventListener("click", () => {
+  if (!userType) return;
+  completedCount = Math.min(completedCount + 1, requiredCount);
+  updateChip();
+  if (completedCount >= requiredCount) {
+    showToast(t("toastReward"));
+  } else {
+    showToast(t("toastProgress"));
+  }
+});
+
+const CAT_LABEL_KEY = { beauty: "tabBeauty", tech: "tabTech", life: "tabLife", etc: "tabEtc" };
+const CAT_CLASS = { beauty: "cat-beauty", tech: "cat-tech", life: "cat-life", etc: "cat-etc" };
+const TYPE_LABEL_KEY = { sell: "typeSell", share: "typeShare", donate: "typeDonate" };
+let currentType = "all";
+let searchQuery = "";
+
+function render() {
+  const donationCount = PRODUCTS.filter(p => p.type === "donate").length;
+  const statEl = document.getElementById("donationStatNumber");
+  if (statEl) statEl.textContent = donationCount + (lang === "ko" ? "건" : "");
+
+  const grid = document.getElementById("grid");
+  let list = currentCat === "all" ? PRODUCTS : PRODUCTS.filter(p => p.cat === currentCat);
+  if (currentType !== "all") list = list.filter(p => p.type === currentType);
+  if (searchQuery.trim()) {
+    const q = searchQuery.trim().toLowerCase();
+    list = list.filter(p => p.name.toLowerCase().includes(q) || p.note.toLowerCase().includes(q));
+  }
+  document.getElementById("countLabel").textContent = list.length + (lang === "ko" ? "개" : "");
+  grid.innerHTML = list.map(p => `
+    <div class="card" data-cat="${p.cat}" data-id="${p.id}" tabindex="0" role="button">
+      ${p.photoData
+        ? `<img class="card-photo" src="${p.photoData}" alt="${p.name}">`
+        : `<div class="icon-box" style="color:var(--green-deep)">${ICONS[p.icon] || ICONS.generic}</div>`
+      }
+      <div class="card-top-row">
+        <div>
+          <span class="cat-chip ${CAT_CLASS[p.cat]}">${t(CAT_LABEL_KEY[p.cat])}</span>
+          <span class="cat-chip type-chip-${p.type}">${t(TYPE_LABEL_KEY[p.type])}</span>
+        </div>
+        <button class="like-btn ${likedIds.has(p.id) ? "liked" : ""}" data-like-id="${p.id}">
+          <svg viewBox="0 0 24 24" fill="${likedIds.has(p.id) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 5 5.4 5c2 0 3.4 1.1 4.1 2.3C10.2 6.1 11.6 5 13.6 5 17 5 18.6 8.4 17 11.7 15.5 16.4 8 21 8 21z"/></svg>
+          <span>${p.likes}</span>
+        </button>
+      </div>
+      <h3>${p.name}</h3>
+      <div class="price">${p.type === "donate" ? t("donateItemLabel") : p.type === "share" ? t("shareItemLabel") : p.price.toLocaleString() + (lang === "ko" ? "원" : " KRW")}</div>
+      <div class="meta-line">${p.cond} · ${p.seller}</div>
+    </div>
+  `).join("");
+
+  grid.querySelectorAll(".card").forEach(card => {
+    card.addEventListener("click", () => openDetail(Number(card.dataset.id)));
+    card.addEventListener("keypress", e => { if (e.key === "Enter") openDetail(Number(card.dataset.id)); });
+  });
+
+  grid.querySelectorAll(".like-btn").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleLike(Number(btn.dataset.likeId));
+    });
+  });
+}
+
+function toggleLike(id) {
+  const p = PRODUCTS.find(p => p.id === id);
+  if (likedIds.has(id)) {
+    likedIds.delete(id);
+    p.likes = Math.max(0, p.likes - 1);
+  } else {
+    likedIds.add(id);
+    p.likes += 1;
+  }
+  saveLikedIds();
+  saveProducts();
+  render();
+  if (document.getElementById("detailView").classList.contains("show")) {
+    openDetail(id);
+  }
+}
+
+function openDetail(id) {
+  const p = PRODUCTS.find(p => p.id === id);
+  document.getElementById("gridView").classList.add("hidden");
+  document.getElementById("detailView").classList.add("show");
+  const isDonate = p.type === "donate";
+  const isShare = p.type === "share";
+  const priceDisplay = isDonate ? t("donateItemLabel") : isShare ? t("shareItemLabel") : p.price.toLocaleString() + (lang === "ko" ? "원" : " KRW");
+  document.getElementById("detailContent").innerHTML = `
+    <div class="detail-photo" style="color:var(--green-deep)">${p.photoData ? `<img src="${p.photoData}" alt="${p.name}">` : (ICONS[p.icon] || ICONS.generic)}</div>
+    <div class="detail-info">
+      <span class="cat-chip ${CAT_CLASS[p.cat]}">${t(CAT_LABEL_KEY[p.cat])}</span>
+      <span class="cat-chip type-chip-${p.type}">${t(TYPE_LABEL_KEY[p.type])}</span>
+      <h2>${p.name}</h2>
+      <div class="detail-price">${priceDisplay}</div>
+      <div class="note">"${p.note}"</div>
+      <ul class="detail-facts">
+        <li><span>${lang === "ko" ? "상태" : "Condition"}</span><b>${p.cond}</b></li>
+        <li><span>${lang === "ko" ? "판매자" : "Seller"}</span><b>${p.seller}</b></li>
+        ${isDonate
+          ? `<li><span>${t("donateRecipient")}</span><b>${p.org}</b></li><li><span>${t("labelDropoffTime")}</span><b>${p.dropoffTime || "-"}</b></li>`
+          : `<li><span>${lang === "ko" ? "직거래 장소" : "Meetup Spot"}</span><b>${p.loc}</b></li>`
+        }
+      </ul>
+      ${isDonate ? `<div class="donate-info-box">${t("donateNote")}</div>` : ""}
+      <div class="action-row">
+        ${isDonate ? "" : `<button class="btn primary" id="chatBtn">${t("chatBtn")}</button>`}
+        <button class="like-btn-detail ${likedIds.has(p.id) ? "liked" : ""}" id="likeBtnDetail">
+          <svg viewBox="0 0 24 24" fill="${likedIds.has(p.id) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2 5 5.4 5c2 0 3.4 1.1 4.1 2.3C10.2 6.1 11.6 5 13.6 5 17 5 18.6 8.4 17 11.7 15.5 16.4 8 21 8 21z"/></svg>
+          <span>${p.likes}</span>
+        </button>
+      </div>
+    </div>
+  `;
+  if (!isDonate) {
+    document.getElementById("chatBtn").addEventListener("click", () => {
+      recordChatThread(p.id, p.name);
+      openChat(p.id, p.name);
+    });
+  }
+  document.getElementById("likeBtnDetail").addEventListener("click", () => toggleLike(p.id));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+/* ---------- CHAT ---------- */
+let myNickname = null;
+let currentChatItemId = null;
+let currentChatItemName = "";
+let chatThreadCache = [];
+let chatPollTimer = null;
+
+async function ensureMyNickname() {
+  try {
+    const result = await window.storage.get("myNickname", false);
+    if (result && result.value) { myNickname = result.value; return; }
+  } catch (err) { /* 저장된 값 없음 */ }
+  myNickname = randomNickname();
+  // 닉네임 설정 및 저장 함수 (localStorage 사용)
+function ensureMyNickname() {
+  // 이미 저장된 닉네임이 있는지 확인
+  let nickname = localStorage.getItem('myNickname');
+
+  // 저장된 닉네임이 없으면 새로 생성
+  if (!nickname) {
+    const randomNum = Math.floor(1000 + Math.random() * 9000);
+    nickname = '벗_' + randomNum; // 예: 벗_1234
+    
+    // 브라우저에 닉네임 저장 (.set 대신 setItem 사용)
+    localStorage.setItem('myNickname', nickname);
+  }
+
+  return nickname;
+}
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// saveChatThreads 함수가 없어서 발생한 ReferenceError 해결
+function saveChatThreads() {
+  try {
+    localStorage.setItem('myChatThreads', JSON.stringify(myChatThreads));
+  } catch (e) {
+    console.error('채팅 스레드 저장 실패:', e);
+  }
+}
+
+// 기존 1340번 줄 근처 코드
+function recordChatThread(itemId, itemName) {
+  myChatThreads = myChatThreads.filter(th => th.itemId !== itemId);
+  myChatThreads.unshift({ itemId, itemName });
+  saveChatThreads();
+  updateInboxCount();
+}
+
+function recordChatThread(itemId, itemName) {
+  myChatThreads = myChatThreads.filter(th => th.itemId !== itemId);
+  myChatThreads.unshift({ itemId, itemName });
+  saveChatThreads();
+  updateInboxCount();
+}
+
+async function openChat(itemId, itemName) {
+  currentChatItemId = itemId;
+  currentChatItemName = itemName;
+  document.getElementById("chatModalTitle").textContent = itemName;
+  document.getElementById("chatMessages").innerHTML = `<div class="inbox-empty">${t("loadingProducts")}</div>`;
+  document.getElementById("chatModal").classList.add("show");
+  document.getElementById("inboxModal").classList.remove("show");
+  await loadChatThread();
+  clearInterval(chatPollTimer);
+  chatPollTimer = setInterval(loadChatThread, 4000);
+}
+
+function closeChat() {
+  document.getElementById("chatModal").classList.remove("show");
+  clearInterval(chatPollTimer);
+  chatPollTimer = null;
+  currentChatItemId = null;
+}
+
+async function loadChatThread() {
+  if (currentChatItemId == null) return;
+  try {
+    const result = await window.storage.get(`chat:${currentChatItemId}`, true);
+    chatThreadCache = result && result.value ? JSON.parse(result.value) : [];
+  } catch (err) {
+    chatThreadCache = [];
+  }
+  renderChatMessages();
+}
+
+function renderChatMessages() {
+  const el = document.getElementById("chatMessages");
+  if (chatThreadCache.length === 0) {
+    el.innerHTML = `<div class="inbox-empty">${t("chatEmpty")}</div>`;
+    return;
+  }
+  const wasNearBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 40;
+  el.innerHTML = chatThreadCache.map(m => `
+    <div class="chat-bubble-row ${m.sender === myNickname ? "me" : ""}">
+      <div class="chat-bubble">
+        <div class="chat-bubble-sender">${escapeHtml(m.sender)}</div>
+        <div class="chat-bubble-text">${escapeHtml(m.text)}</div>
+      </div>
+    </div>
+  `).join("");
+  if (wasNearBottom) el.scrollTop = el.scrollHeight;
+}
+
+function sendChatMessage() {
+  // 1. 입력창 가져오기
+  const chatInput = document.getElementById('chatInput') || document.getElementById('chat-input') || document.getElementById('chatMessageInput');
+  if (!chatInput) {
+    console.warn('채팅 입력창 요소를 찾을 수 없습니다.');
+    return;
+  }
+
+  const text = chatInput.value.trim();
+  if (!text) return;
+
+  const senderName = typeof myNickname !== 'undefined' ? myNickname : '나';
+
+  // 2. 소켓 서버로 전송 (서버 DB 저장을 위해 필요한 데이터 형태를 모두 전달)
+  if (typeof socket !== 'undefined' && socket) {
+    socket.emit('send_message', {
+      roomId: typeof currentRoomId !== 'undefined' ? currentRoomId : 'default-room',
+      sender: senderName,
+      senderId: typeof myUserId !== 'undefined' ? myUserId : senderName,
+      text: text
+    });
+  } else {
+    console.warn('소켓 서버가 연결되어 있지 않습니다.');
+  }
+
+  // 3. 내 화면 캐시에 추가 후 즉시 렌더링
+  if (typeof chatThreadCache !== 'undefined') {
+    chatThreadCache.push({
+      sender: senderName,
+      text: text
+    });
+    
+    if (typeof renderChatMessages === 'function') {
+      renderChatMessages();
+    }
+  }
+
+  // 4. 입력창 비우기
+  chatInput.value = '';
+}
+
+document.getElementById("chatSendBtn").addEventListener("click", sendChatMessage);
+document.getElementById("chatInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") sendChatMessage();
+});
+document.getElementById("closeChatBtn").addEventListener("click", closeChat);
+document.getElementById("chatModal").addEventListener("click", (e) => {
+  if (e.target.id === "chatModal") closeChat();
+});
+
+/* ---------- INBOX (chat thread list) ---------- */
+function updateInboxCount() {
+  const countEl = document.getElementById("inboxCount");
+  if (!countEl) return;
+  if (myChatThreads.length > 0) {
+    countEl.style.display = "";
+    countEl.textContent = myChatThreads.length;
+  } else {
+    countEl.style.display = "none";
+  }
+}
+
+function renderInbox() {
+  const list = document.getElementById("inboxList");
+  if (myChatThreads.length === 0) {
+    list.innerHTML = `<div class="inbox-empty">${t("inboxEmpty")}</div>`;
+    return;
+  }
+  list.innerHTML = myChatThreads.map(th => `
+    <div class="chat-thread-item" data-item-id="${th.itemId}" data-item-name="${escapeHtml(th.itemName)}">
+      <span class="cti-name">${escapeHtml(th.itemName)}</span>
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+  `).join("");
+  list.querySelectorAll(".chat-thread-item").forEach(el => {
+    el.addEventListener("click", () => openChat(Number(el.dataset.itemId), el.dataset.itemName));
+  });
+}
+
+document.getElementById("openInboxBtn").addEventListener("click", () => {
+  renderInbox();
+  document.getElementById("inboxModal").classList.add("show");
+});
+document.getElementById("closeInboxBtn").addEventListener("click", () => {
+  document.getElementById("inboxModal").classList.remove("show");
+});
+document.getElementById("inboxModal").addEventListener("click", (e) => {
+  if (e.target.id === "inboxModal") document.getElementById("inboxModal").classList.remove("show");
+});
+
+document.getElementById("backBtn").addEventListener("click", () => {
+  document.getElementById("gridView").classList.remove("hidden");
+  document.getElementById("detailView").classList.remove("show");
+});
+
+document.getElementById("searchInput").addEventListener("input", (e) => {
+  searchQuery = e.target.value;
+  render();
+});
+
+document.getElementById("typeTabs").addEventListener("click", (e) => {
+  const btn = e.target.closest(".tab");
+  if (!btn) return;
+  document.querySelectorAll("#typeTabs .tab").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  currentType = btn.dataset.type;
+  render();
+});
+
+document.getElementById("tabs").addEventListener("click", (e) => {
+  const btn = e.target.closest(".tab");
+  if (!btn) return;
+  document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  currentCat = btn.dataset.cat;
+  render();
+});
+
+/* ---------- REGISTER MODAL ---------- */
+const modal = document.getElementById("registerModal");
+let selectedPhotoData = null;
+
+function openModal() {
+  modal.classList.add("show");
+}
+function closeModal() {
+  modal.classList.remove("show");
+  document.getElementById("regTitle").value = "";
+  document.getElementById("regContent").value = "";
+  document.getElementById("regPrice").value = "";
+  document.getElementById("regOrg").value = "";
+  document.getElementById("regDropoffTime").value = "";
+  document.getElementById("regTypeSell").checked = true;
+  document.getElementById("regPriceField").style.display = "";
+  document.getElementById("regDonateBox").style.display = "none";
+  document.getElementById("regDropoffFields").classList.remove("show");
+  document.getElementById("submitRegisterBtn").textContent = t("submitRegister");
+  document.getElementById("photoInput").value = "";
+  document.getElementById("photoPlaceholder").style.display = "";
+  document.getElementById("photoUploadLabel").querySelectorAll("img").forEach(img => img.remove());
+  selectedPhotoData = null;
+  document.getElementById("modalError").classList.remove("show");
+}
+
+document.getElementById("openRegisterBtn").addEventListener("click", openModal);
+document.getElementById("refreshProductsBtn").addEventListener("click", refreshProducts);
+window.addEventListener("focus", () => { if (userType) refreshProducts(); });
+document.getElementById("closeRegisterBtn").addEventListener("click", closeModal);
+modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+
+function compressImage(file, maxDimension = 900, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > height && width > maxDimension) {
+          height = Math.round(height * (maxDimension / width));
+          width = maxDimension;
+        } else if (height > maxDimension) {
+          width = Math.round(width * (maxDimension / height));
+          height = maxDimension;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById("photoInput").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  document.getElementById("photoPlaceholder").style.display = "none";
+  document.getElementById("photoUploadLabel").querySelectorAll("img").forEach(img => img.remove());
+  const loadingImg = document.createElement("div");
+  loadingImg.className = "placeholder";
+  loadingImg.textContent = lang === "ko" ? "사진 압축 중..." : "Compressing photo...";
+  loadingImg.id = "photoCompressing";
+  document.getElementById("photoUploadLabel").appendChild(loadingImg);
+  try {
+    selectedPhotoData = await compressImage(file);
+  } catch (err) {
+    console.error("이미지 압축 실패, 원본을 그대로 사용해요.", err);
+    selectedPhotoData = await new Promise((resolve) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.readAsDataURL(file);
+    });
+  }
+  document.getElementById("photoCompressing")?.remove();
+  const img = document.createElement("img");
+  img.src = selectedPhotoData;
+  document.getElementById("photoUploadLabel").appendChild(img);
+});
+
+document.querySelectorAll('input[name="regType"]').forEach(radio => {
+  radio.addEventListener("change", () => {
+    const isSell = document.getElementById("regTypeSell").checked;
+    const isDonate = document.getElementById("regTypeDonate").checked;
+    document.getElementById("regPriceField").style.display = isSell ? "" : "none";
+    document.getElementById("regDonateBox").style.display = isDonate ? "" : "none";
+    if (!isDonate) document.getElementById("regDropoffFields").classList.remove("show");
+    document.getElementById("submitRegisterBtn").textContent = isDonate ? t("submitDonate") : t("submitRegister");
+  });
+});
+
+// 페이지가 완전히 로드되면 저장되어 있던 백엔드 DB 물품을 불러옵니다.
+window.addEventListener('DOMContentLoaded', () => {
+  refreshProducts();
+});
+
+document.getElementById("regDropoffBtn").addEventListener("click", () => {
+  document.getElementById("regDropoffFields").classList.toggle("show");
+});
+
+const NICKNAME_ADJ = ["다정한","성실한","존경받는","씩씩한","부지런한","차분한","용감한","상냥한","지혜로운","엉뚱한","꼼꼼한","활발한"];
+const NICKNAME_ANIMAL = ["고양이","다람쥐","개미","너구리","벌","고래","여우","토끼","부엉이","수달","펭귄","고슴도치"];
+function randomNickname() {
+  const a = NICKNAME_ADJ[Math.floor(Math.random() * NICKNAME_ADJ.length)];
+  const n = NICKNAME_ANIMAL[Math.floor(Math.random() * NICKNAME_ANIMAL.length)];
+  return `${a} ${n}`;
+}
+
+document.getElementById("submitRegisterBtn").addEventListener("click", async (e) => {
+
+  const title = document.getElementById("regTitle").value.trim();
+  const content = document.getElementById("regContent").value.trim();
+  const cat = document.getElementById("regCat").value;
+  const type = document.getElementById("regTypeDonate").checked ? "donate" : (document.getElementById("regTypeShare").checked ? "share" : "sell");
+  const priceVal = Number(document.getElementById("regPrice").value) || 0;
+  const orgVal = document.getElementById("regOrg").value.trim();
+  const dropoffTime = document.getElementById("regDropoffTime").value;
+  const errEl = document.getElementById("modalError");
+
+  if (!title || !content || !selectedPhotoData) {
+    errEl.textContent = t("modalErrorText");
+    errEl.classList.add("show");
+    return;
+  }
+  if (type === "donate" && !dropoffTime) {
+    errEl.textContent = t("modalErrorDropoff");
+    errEl.classList.add("show");
+    return;
+  }
+  errEl.classList.remove("show");
+
+  const newProduct = {
+    id: nextId++,
+    cat, type,
+    name: title,
+    price: type === "sell" ? priceVal : 0,
+    cond: lang === "ko" ? "판매자 등록" : "As described",
+    seller: myNickname || randomNickname(),
+    loc: lang === "ko" ? "직거래 장소 협의" : "To be arranged",
+    icon: "generic",
+    photoData: selectedPhotoData,
+    note: content,
+    likes: 0
+  };
+  if (type === "donate") {
+    newProduct.org = orgVal || (lang === "ko" ? "구세군 또는 컨선월드와이드 한국사무소" : "Salvation Army or Concern Worldwide Korea");
+    newProduct.dropoffTime = dropoffTime;
+  }
+
+  // 1. [핵심] DB에 POST 저장 완결될 때까지 기다리기 (await)
+  await saveProducts(newProduct);
+
+  // 2. [핵심] DB에서 최신 물품 목록을 다시 불러와 전역 변수(PRODUCTS) 및 화면 갱신
+  await refreshProducts();
+
+  // 3. 모달 닫기 및 탭 초기화 (기존 동일)
+  closeModal();
+  currentCat = "all";
+  currentType = "all";
+  document.querySelectorAll("#tabs .tab").forEach(b => b.classList.remove("active"));
+  document.querySelector('#tabs .tab[data-cat="all"]').classList.add("active");
+  document.querySelectorAll("#typeTabs .tab").forEach(b => b.classList.remove("active"));
+  document.querySelector('#typeTabs .tab[data-type="all"]').classList.add("active");
+
+  showToast(newProduct.type === "donate" ? t("toastDonateRegistered") : t("toastRegistered"));
+});
+// 백엔드 서버에서 물품 목록을 가져와 표시하는 함수로 교체
+async function initProducts() {
+  try {
+    // 1. 내 컴퓨터 백엔드 서버(5000번 포트)로 데이터 요청
+    const response = await fetch('http://localhost:5000/api/products');
+    
+    if (!response.ok) {
+      throw new Error('서버 응답 오류');
+    }
+
+    const products = await response.json();
+    console.log('백엔드에서 불러온 물품 목록:', products);
+
+    // 2. 만약 가져온 물품 데이터가 있다면 화면을 갱신하는 로직 실행
+    if (typeof renderProducts === 'function') {
+      renderProducts(products);
+    }
+
+  } catch (error) {
+    console.warn('백엔드 서버 연결 실패. 기본 데이터로 표시합니다:', error);
+  }
+}
+</script>
+</body>
+</html>

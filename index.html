@@ -6,7 +6,7 @@
 <title>EWHA'S GREEN TRADE</title>
 <script src="https://cdn.socket.io/4.6.0/socket.io.min.js"></script>
 <script>  
-const socket = io('http://localhost:5000');
+const socket = io();
 
 
 
@@ -1011,7 +1011,7 @@ async function saveProducts(productData) {
       return;
     }
 
-    const response = await fetch('http://localhost:5000/api/products', {
+    const response = await fetch('/api/products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(productData)
@@ -1033,7 +1033,7 @@ async function saveProducts(productData) {
  // 백엔드 DB에서 물품 목록을 다시 불러오는 새로고침 함수
 async function refreshProducts() {
   try {
-    const response = await fetch('http://localhost:5000/api/products');
+    const response = await fetch('/api/products');
     
     if (!response.ok) {
       throw new Error('서버 응답 실패');
@@ -1075,6 +1075,34 @@ async function refreshProducts() {
     if (typeof showToast === 'function') {
       showToast(typeof lang !== 'undefined' && lang === "ko" ? "새로고침에 실패했어요. 잠시 후 다시 시도해 주세요." : "Refresh failed — please try again shortly.");
     }
+  }
+}
+
+// 🌟 물품 삭제 함수 추가
+async function deleteProduct(productId) {
+  if (!confirm('정말 이 물품을 삭제하시겠습니까?')) {
+    return;
+  }
+
+  try {
+    const response = await fetch(`/api/products/${productId}`, {
+      method: 'DELETE'
+    });
+
+    if (response.ok) {
+      if (typeof showToast === 'function') {
+        showToast('물품이 삭제되었습니다.');
+      } else {
+        alert('물품이 삭제되었습니다.');
+      }
+      // 삭제 완료 후 목록 새로고침
+      refreshProducts();
+    } else {
+      alert('삭제에 실패했습니다.');
+    }
+  } catch (error) {
+    console.error('삭제 요청 실패:', error);
+    alert('서버 통신 중 오류가 발생했습니다.');
   }
 }
 
@@ -1726,7 +1754,7 @@ document.getElementById("submitRegisterBtn").addEventListener("click", async (e)
 async function initProducts() {
   try {
     // 1. 내 컴퓨터 백엔드 서버(5000번 포트)로 데이터 요청
-    const response = await fetch('http://localhost:5000/api/products');
+    const response = await fetch('/api/products');
     
     if (!response.ok) {
       throw new Error('서버 응답 오류');
@@ -1744,6 +1772,30 @@ async function initProducts() {
     console.warn('백엔드 서버 연결 실패. 기본 데이터로 표시합니다:', error);
   }
 }
+
+// 물품 삭제 함수
+async function deleteProduct(productId) {
+  if (!confirm('정말 이 물품을 삭제하시겠습니까?')) {
+    return;
+  }
+
+  try {
+    const response = await fetch(`/api/products/${productId}`, {
+      method: 'DELETE'
+    });
+
+    if (response.ok) {
+      alert('삭제되었습니다.');
+      refreshProducts(); // 삭제 후 목록 다시 불러오기
+    } else {
+      alert('삭제에 실패했습니다.');
+    }
+  } catch (error) {
+    console.error('삭제 요청 중 에러:', error);
+    alert('서버 통신 중 에러가 발생했습니다.');
+  }
+}
+
 </script>
 </body>
 </html>

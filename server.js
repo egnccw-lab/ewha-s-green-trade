@@ -146,5 +146,22 @@ app.post('/api/products', async (req, res) => {
   }
 });
 
+// 물품 삭제 API
+app.delete('/api/products/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    // DB에서 해당 id의 물품 삭제
+    await prisma.product.delete({
+      where: { id: Number(id) }
+    });
+
+    res.json({ message: '물품이 성공적으로 삭제되었습니다.' });
+  } catch (error) {
+    console.error('삭제 오류:', error);
+    res.status(500).json({ error: '물품 삭제 중 오류가 발생했습니다.' });
+  }
+});
+
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => console.log(`서버가 포트 ${PORT}에서 정상 작동 중입니다!`));

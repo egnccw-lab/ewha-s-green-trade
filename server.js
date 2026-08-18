@@ -129,7 +129,7 @@ app.post('/api/products', async (req, res) => {
     const productData = {
       title: String(body.title || body.name || body.content || '제목 없음'),
       category: String(body.category || body.cat || 'life'),
-      type: String(body.type || 'share'),
+      type: String(body.type || 'sell'),
       price: Math.max(0, parseInt(body.price, 10) || 0),
       content: String(body.note || body.content || body.description || ''),
       imageUrl: typeof (body.photoData || body.imageUrl) === 'string' ? (body.photoData || body.imageUrl) : null,
